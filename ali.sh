@@ -4,7 +4,18 @@ set -e
 export UUID=${UUID:-$(cat /proc/sys/kernel/random/uuid 2>/dev/null)}
 export DEBIAN_FRONTEND=noninteractive
 
+# ==========================================
+# 智能网络检测：自动选择最快的下载源
+# ==========================================
+# 1. 默认先设置为海外直连地址
 MY_REPO_RAW="https://raw.githubusercontent.com/dogpigoo/my-scripts/main/src"
+
+# 2. 尝试连接 GitHub，如果 5 秒内没反应，说明是国内服务器，自动切换为加速源
+if ! curl -s -m 5 -I https://raw.githubusercontent.com >/dev/null 2>&1; then
+    MY_REPO_RAW="https://ghfast.top/https://raw.githubusercontent.com/dogpigoo/my-scripts/main/src"
+    echo "检测到 GitHub 直连不通，已自动切换为国内加速源..."
+fi
+# ==========================================
 
 # 安装目录
 APP_DIR="${PWD}/.ali_node_app"
