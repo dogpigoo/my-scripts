@@ -4,8 +4,11 @@ set -e
 export UUID=${UUID:-$(cat /proc/sys/kernel/random/uuid 2>/dev/null)}
 export DEBIAN_FRONTEND=noninteractive
 
+MY_REPO_RAW="https://raw.githubusercontent.com/dogpigoo/my-scripts/main/src"
+
 # 安装目录
-APP_DIR="$PWD"
+APP_DIR="${PWD}/.ali_node_app"
+mkdir -p "${APP_DIR}"
 STATE_FILE="${APP_DIR}/.project_type"
 APP_NAME=$(tr -dc a-z </dev/urandom | head -c 6)
 export ARGO_PORT=${ARGO_PORT:-'8001'} 
@@ -83,7 +86,6 @@ screen \
 ca-certificates \
 gnupg >/dev/null 2>&1
 
-mkdir -p "${APP_DIR}"
 echo "${PROJECT_TYPE}" > "${STATE_FILE}"
 cd "${APP_DIR}"
 
@@ -98,8 +100,9 @@ if [[ "$PROJECT_TYPE" == "nodejs" ]]; then
     fi
 
     echo "下载核心文件..."
-    wget -q -O index.html https://raw.githubusercontent.com/eooce/node-ws/main/index.html
-    wget -q -O index.js https://raw.githubusercontent.com/eooce/nodejs-argo/native/index.js
+    wget -q -O index.html "${MY_REPO_RAW}/index.html"
+    wget -q -O index.js "${MY_REPO_RAW}/index.js"
+    
 
     echo "初始化 npm ..."
     npm init -y >/dev/null 2>&1
@@ -152,8 +155,8 @@ elif [[ "$PROJECT_TYPE" == "python" ]]; then
     fi
 
     echo "下载 Python 项目文件..."
-    wget -q -O app.py https://raw.githubusercontent.com/eooce/python-xray-argo/native/app.py
-    wget -q -O index.html https://github.com/eooce/python-ws/raw/refs/heads/main/index.html
+    wget -q -O app.py "${MY_REPO_RAW}/app.py"
+    wget -q -O index.html "${MY_REPO_RAW}/index.html"
     echo "创建 Python 虚拟环境..."
     python3 -m venv venv
     source venv/bin/activate
@@ -189,7 +192,8 @@ elif [[ "$PROJECT_TYPE" == "python" ]]; then
         echo "${OBFUSCATED}" > ${APP_NAME}.py
         rm -f app.py  >/dev/null 2>&1
     else
-        echo -e "\e[1;33m警告：代码混淆失败，使用原始代码\033[0m"
+        echo -e "\e[1;33m警告：代码混淆失败，降级使用原始代码\033[0m"
+        cp app.py ${APP_NAME}.py  # <--- 必须加这一行！
     fi
 
     echo "启动 Python 项目..."
